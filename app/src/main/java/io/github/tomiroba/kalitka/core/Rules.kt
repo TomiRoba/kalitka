@@ -1,0 +1,81 @@
+package io.github.tomiroba.kalitka.core
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+enum class Reason { LIMIT, SCHEDULE, SESSION }
+
+sealed interface Verdict {
+    data class Block(val reason: Reason) : Verdict
+
+    /** [recheckIn] is how long this stays true, in ms; null when no rule concerns the app. */
+    data class Allow(val recheckIn: Long?) : Verdict
+}
+
+data class Phase(val focus: Boolean, val round: Int, val endsAt: Long)
+
+private const val MIN = 60_000L
+
+/** Current phase of the session, or null once it is over. There is no break after the last round. */
+fun Session.phase(now: Long): Phase? {
+    var t = startedAt
+    for (round in 1..setup.rounds) {
+        t += setup.focusMin * MIN
+        if (now < t) return Phase(true, round, t)
+        if (round < setup.rounds && setup.breakMin > 0) {
+            t += setup.breakMin * MIN
+            if (now < t) return Phase(false, round, t)
+        }
+    }
+    return null
+}
+
+/** The moment the window covering [at] closes, or null if [at] is outside of it. */
+fun Rule.windowEnd(at: ZonedDateTime): ZonedDateTime? {
+    val midnight = at.toLocalDate().atStartOfDay(at.zone)
+    val minute = at.hour * 60 + at.minute
+    val today = at.dayOfWeek.value
+    val yesterday = at.minusDays(1).dayOfWeek.value
+    val overnight = from >= to
+    return when {
+        !overnight -> if (today in days && minute in from until to) midnight.plusMinutes(to.toLong()) else null
+        today in days && minute >= from -> midnight.plusDays(1).plusMinutes(to.toLong())
+        yesterday in days && minute < to -> midnight.plusMinutes(to.toLong())
+        else -> null
+    }
+}
+
+/** [usedToday] returns the time spent today across the given apps, in ms. */
+fun evaluate(
+    state: AppState,
+    pkg: String,
+    now: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+    usedToday: (Set<String>) -> Long,
+): Verdict {
+    state.passes.filter { it.pkg == pkg && it.until > now }.maxOfOrNull { it.until }
+        ?.let { return Verdict.Allow(it - now) }
+
+    val at = Instant.ofEpochMilli(now).atZone(zone)
+    var recheck: Long? = null
+    fun soonest(ms: Long) { recheck = minOf(recheck ?: ms, ms) }
+
+    state.session?.takeIf { pkg in it.setup.apps }?.phase(now)?.let {
+        if (it.focus) return Verdict.Block(Reason.SESSION)
+        soonest(it.endsAt - now)
+    }
+
+    val rules = state.rules.filter { it.enabled && pkg in it.apps }
+    for (rule in rules.filter { it.kind == RuleKind.SCHEDULE }) {
+        if (rule.windowEnd(at) != null) return Verdict.Block(Reason.SCHEDULE)
+        soonest(MIN)
+    }
+    for (rule in rules.filter { it.kind == RuleKind.LIMIT }) {
+        if (at.dayOfWeek.value !in rule.days) { soonest(MIN); continue }
+        val left = rule.minutes * MIN - usedToday(rule.apps)
+        if (left <= 0) return Verdict.Block(Reason.LIMIT)
+        soonest(left)
+    }
+    return Verdict.Allow(recheck)
+}
