@@ -1,6 +1,5 @@
 package io.github.tomiroba.kalitka.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,8 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,7 +33,6 @@ fun SessionScreen(state: AppState, access: Access, onPick: (Set<String>, (Set<St
     LaunchedEffect(session, phase == null) { if (session != null && session.phase(System.currentTimeMillis()) == null) store.update { it.copy(session = null) } }
 
     CompositionLocalProvider(LocalContentColor provides Palette.skyText) { Box(Modifier.fillMaxSize()) {
-        Hills(Modifier.fillMaxWidth().fillMaxHeight(0.3f).align(Alignment.BottomCenter))
         if (session != null && phase != null) Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.tab_session), Modifier.fillMaxWidth(), style = Type.title)
             Spacer(Modifier.weight(1f))
@@ -85,14 +81,3 @@ private fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScop
     Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.skyInk.copy(alpha = 0.42f)).then(modifier).padding(18.dp),
     content = content,
 )
-
-@Composable
-private fun Hills(modifier: Modifier) = Canvas(modifier) {
-    fun hill(color: Color, vararg p: Float) = drawPath(Path().apply {
-        moveTo(0f, size.height); lineTo(0f, size.height * p[0])
-        cubicTo(size.width * 0.3f, size.height * p[1], size.width * 0.6f, size.height * p[2], size.width, size.height * p[3])
-        lineTo(size.width, size.height); close()
-    }, color)
-    hill(Palette.current.dusk[2].copy(alpha = 0.35f), 0.35f, 0.0f, 0.55f, 0.15f)
-    hill(Palette.skyText.copy(alpha = 0.18f), 0.75f, 0.9f, 0.3f, 0.6f)
-}

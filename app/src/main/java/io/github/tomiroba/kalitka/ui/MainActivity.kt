@@ -66,7 +66,8 @@ private fun Root() {
 
     val dusk = tab == Tab.SESSION && !settings && editing == null && pickingFor == null
     SystemBars(darkIcons = Palette.current.light && !dusk)
-    Box(Modifier.fillMaxSize().background(Palette.ground).then(if (dusk) Modifier.background(Palette.sky) else Modifier)) {
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(sky = dusk)
         val full = Modifier.fillMaxSize().safeDrawingPadding()
         val picking = pickingFor
         val rule = editing

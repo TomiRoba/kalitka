@@ -13,6 +13,13 @@ class UpdaterTest {
         assertFalse(Updater.isNewer("0.1.0", "0.1.1"))
     }
 
+    @Test fun `redirect instead of the API`() {
+        val r = Updater.releaseFromRedirect("https://github.com/TomiRoba/kalitka/releases/tag/v0.2.0")
+        assertEquals(Release("0.2.0", "https://github.com/TomiRoba/kalitka/releases/download/v0.2.0/kalitka-0.2.0.apk", null), r)
+        assertNull(Updater.releaseFromRedirect("https://github.com/TomiRoba/kalitka/releases"))
+        assertNull(Updater.releaseFromRedirect(null))
+    }
+
     @Test fun release() {
         val json = """{"tag_name":"v1.2.3","assets":[
             {"name":"notes.txt","browser_download_url":"x"},

@@ -62,4 +62,5 @@ data class AppState(
     val autoUpdate: Boolean = true,
     val theme: ThemeId = ThemeId.FOREST,
     val iconFollowsTheme: Boolean = true,
+    val liveBackground: Boolean = true,
 )

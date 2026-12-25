@@ -5,13 +5,18 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +29,7 @@ import io.github.tomiroba.kalitka.data.Access
 import io.github.tomiroba.kalitka.ui.*
 import io.github.tomiroba.kalitka.widget.TodayWidget
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule as TestRule
 import org.junit.Test
@@ -32,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.math.abs
 
 /** Draws every screen into app/build/screens. Fails if a screen crashes. */
 @RunWith(RobolectricTestRunner::class)
@@ -51,7 +58,7 @@ class ScreenshotTest {
     }
 
     private fun shot(name: String, dusk: Boolean = false, content: @Composable () -> Unit) {
-        compose.setContent { KalitkaTheme { Box(Modifier.fillMaxSize().background(Palette.ground).then(if (dusk) Modifier.background(Palette.sky) else Modifier)) { content() } } }
+        compose.setContent { KalitkaTheme { Box(Modifier.fillMaxSize()) { Backdrop(dusk); content() } } }
         save(name)
     }
 
@@ -79,6 +86,37 @@ class ScreenshotTest {
     @Test fun paperRules() { app.setTheme(ThemeId.PAPER); shot("paper_rules") { RulesScreen(AppState(rules = listOf(rule, night)), {}) } }
     @Test fun paperGate() { app.setTheme(ThemeId.PAPER); gate("paper_gate", "Посмотреть адрес на вечер") }
     @Test fun paperSession() { app.setTheme(ThemeId.PAPER); shot("paper_setup", true) { SessionScreen(AppState(setup = SessionSetup(rule.apps)), all) { _, _ -> } } }
+
+    private fun frame(theme: ThemeId, t: Float, sky: Boolean): Bitmap {
+        val image = ImageBitmap(400, 860)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(400f, 860f)) { drawScene(theme, colorsOf(theme), t, sky) }
+        return image.asAndroidBitmap()
+    }
+
+    private fun difference(a: Bitmap, b: Bitmap): Pair<Int, Int> {
+        var changed = 0
+        var most = 0
+        for (y in 0 until a.height) for (x in 0 until a.width) {
+            val p = a.getPixel(x, y)
+            val q = b.getPixel(x, y)
+            val d = maxOf(abs((p shr 16 and 255) - (q shr 16 and 255)), abs((p shr 8 and 255) - (q shr 8 and 255)), abs((p and 255) - (q and 255)))
+            if (d > 2) changed++
+            most = maxOf(most, d)
+        }
+        return changed to most
+    }
+
+    @Test fun `backgrounds move and loop without a seam`() {
+        for (theme in ThemeId.entries) for (sky in listOf(false, true)) {
+            val start = frame(theme, 0f, sky)
+            assertTrue("$theme moves", difference(start, frame(theme, 0.05f, sky)).first > 50)
+            val (pixels, most) = difference(start, frame(theme, 1f, sky))
+            // Rounding may touch a few edge pixels by a shade; a shape that jumps changes them by dozens.
+            assertTrue("$theme seam: $pixels pixels, up to $most", most <= 12 && pixels < 50)
+            for (i in 0..2) File("build/screens/scene_${theme.ordinal}_${if (sky) "sky" else "app"}_$i.png").apply { parentFile!!.mkdirs() }
+                .outputStream().use { frame(theme, 0.19f + i * 0.03f, sky).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
 
     /** Inflates the real RemoteViews at the size of a home screen cell. */
     @Test fun widgets() {

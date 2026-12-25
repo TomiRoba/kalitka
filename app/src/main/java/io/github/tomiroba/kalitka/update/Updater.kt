@@ -45,7 +45,7 @@ class Updater(private val context: Context) {
         try {
             withContext(Dispatchers.IO) {
                 state.value = UpdateState.Checking
-                val release = parseRelease(get("https://api.github.com/repos/${BuildConfig.REPO}/releases/latest") { it.readBytes().decodeToString() })
+                val release = latest()
                 if (release == null || !isNewer(release.version, BuildConfig.VERSION_NAME)) {
                     state.value = UpdateState.UpToDate
                     return@withContext
@@ -64,13 +64,36 @@ class Updater(private val context: Context) {
         }
     }
 
+    private fun latest(): Release? = try {
+        parseRelease(get("https://api.github.com/repos/${BuildConfig.REPO}/releases/latest") { it.readBytes().decodeToString() })
+    } catch (e: HttpError) {
+        // The API allows 60 requests an hour per address, which a VPN or a mobile network shares among many people.
+        if (e.code != 403 && e.code != 429) throw e
+        releaseFromRedirect(redirect("https://github.com/${BuildConfig.REPO}/releases/latest"))
+    }
+
+    private fun redirect(url: String): String? {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.instanceFollowRedirects = false
+            c.requestMethod = "HEAD"
+            c.connectTimeout = 15_000
+            c.readTimeout = 30_000
+            c.setRequestProperty("User-Agent", "Kalitka")
+            if (c.responseCode !in 300..399) throw HttpError(c.responseCode)
+            return c.getHeaderField("Location")
+        } finally {
+            c.disconnect()
+        }
+    }
+
     private fun <T> get(url: String, read: (java.io.InputStream) -> T): T {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15_000
             c.readTimeout = 30_000
             c.setRequestProperty("User-Agent", "Kalitka")
-            if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
+            if (c.responseCode != 200) throw HttpError(c.responseCode)
             return c.inputStream.use(read)
         } finally {
             c.disconnect()
@@ -119,7 +142,16 @@ class Updater(private val context: Context) {
         apk.delete()
     }
 
+    private class HttpError(val code: Int) : IOException("HTTP $code")
+
     companion object {
+        /** The ordinary "latest release" page redirects to the tag. It gives no checksum; the signature check remains. */
+        fun releaseFromRedirect(location: String?): Release? {
+            val version = location?.substringAfter("/releases/tag/v", "").orEmpty()
+            if (!Regex("[0-9]+(\\.[0-9]+)*").matches(version)) return null
+            return Release(version, "https://github.com/${BuildConfig.REPO}/releases/download/v$version/kalitka-$version.apk", null)
+        }
+
         fun parseRelease(json: String): Release? {
             val root = Json.parseToJsonElement(json).jsonObject
             val asset = root["assets"]?.jsonArray?.map { it.jsonObject }

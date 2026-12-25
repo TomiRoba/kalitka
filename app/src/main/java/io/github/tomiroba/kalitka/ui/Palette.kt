@@ -3,7 +3,6 @@ package io.github.tomiroba.kalitka.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import io.github.tomiroba.kalitka.core.ThemeId
 
@@ -82,6 +81,4 @@ object Palette {
     /** Text on the evening sky, which stays a sky in every theme. */
     val skyText = Color(0xFFF5F2E8)
     val skyInk = Color(0xFF12131A)
-
-    val sky get() = Brush.verticalGradient(current.dusk)
 }

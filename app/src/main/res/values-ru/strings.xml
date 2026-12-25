@@ -138,4 +138,6 @@
     <string name="access_missing">Нужно что-то разрешить</string>
     <string name="updates">Обновления</string>
     <string name="widget_today">сегодня</string>
+    <string name="live">Живой фон</string>
+    <string name="live_text">Медленно движется по кругу. Замирает в режиме экономии заряда и если в Android отключены анимации.</string>
 </resources>

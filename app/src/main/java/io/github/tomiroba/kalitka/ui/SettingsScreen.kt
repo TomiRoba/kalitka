@@ -173,6 +173,15 @@ private fun Appearance(state: AppState) {
         }
     }
     Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.live))
+                Text(stringResource(R.string.live_text), style = Type.small, color = Palette.muted)
+            }
+            Switch(state.liveBackground, { on -> app.store.update { it.copy(liveBackground = on) } }, colors = switchColors())
+        }
+    }
+    Panel {
         val manager = AppWidgetManager.getInstance(context)
         Text(stringResource(R.string.widget_name))
         Text(stringResource(R.string.widget_text), style = Type.small, color = Palette.muted)

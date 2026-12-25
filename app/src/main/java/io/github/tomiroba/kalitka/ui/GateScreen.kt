@@ -76,7 +76,8 @@ fun GateScreen(pkg: String, reason: Reason, onLeave: () -> Unit, onOpen: (Int) -
     }
 
     val closed by animateFloatAsState(if (granted != null) 0.1f else 1f, tween(700), label = "gate")
-    Column(Modifier.fillMaxSize().background(Palette.ground).safeDrawingPadding().padding(horizontal = 20.dp)) {
+    Backdrop()
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 24.dp), Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 GateArt(closed, Modifier.size(72.dp, 98.dp))
