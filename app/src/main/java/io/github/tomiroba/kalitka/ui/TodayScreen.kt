@@ -25,7 +25,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.tomiroba.kalitka.R
 import io.github.tomiroba.kalitka.app
 import io.github.tomiroba.kalitka.core.AppState
-import io.github.tomiroba.kalitka.core.doorClosed
+import io.github.tomiroba.kalitka.core.limitSpent
 import io.github.tomiroba.kalitka.data.Access
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,9 +48,9 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
     val today = remember(week, guarded) { week?.last()?.second?.let(counted).orEmpty() }
     val day = LocalDate.now()
     val phone = remember(week) { week?.last()?.second?.let(app.apps::opened)?.values?.sum() ?: 0L }
-    // The door shows the limit closest to running out.
-    val closed = doorClosed(state, today, day.dayOfWeek.value)
-    val door by animateFloatAsState(closed, tween(800), label = "door")
+    // The sun shows the limit closest to running out.
+    val used = limitSpent(state, today, day.dayOfWeek.value)
+    val spent by animateFloatAsState(used, tween(800), label = "sun")
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -62,7 +62,7 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
         }
         if (!access.ready) { Permissions(access, Modifier.padding(top = 8.dp)); Spacer(Modifier.height(16.dp)) }
         Spacer(Modifier.height(12.dp))
-        GateArt(door, Modifier.size(148.dp, 200.dp))
+        GateArt(spent, Modifier.size(208.dp), entrance = rememberEntrance(1700))
         Spacer(Modifier.height(22.dp))
         Text(duration((today.values.sum() / 60_000).toInt()), style = Type.huge)
         Text(stringResource(if (guarded.isEmpty()) R.string.total_all else R.string.total_guarded), style = Type.small, color = Palette.muted, textAlign = TextAlign.Center)

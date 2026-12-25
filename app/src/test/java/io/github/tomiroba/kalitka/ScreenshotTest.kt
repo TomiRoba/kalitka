@@ -2,6 +2,7 @@ package io.github.tomiroba.kalitka
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.BatteryManager
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -63,7 +64,7 @@ class ScreenshotTest {
     }
 
     private fun save(name: String) {
-        compose.mainClock.advanceTimeBy(1500)
+        compose.mainClock.advanceTimeBy(2000)
         val file = File("build/screens/$name.png").apply { parentFile!!.mkdirs() }
         file.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -116,6 +117,36 @@ class ScreenshotTest {
             for (i in 0..2) File("build/screens/scene_${theme.ordinal}_${if (sky) "sky" else "app"}_$i.png").apply { parentFile!!.mkdirs() }
                 .outputStream().use { frame(theme, 0.19f + i * 0.03f, sky).compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+    }
+
+    /** Frames of the entrance, the sun going down and the gate opening, one theme per row. */
+    @Test fun gateFrames() {
+        val frames = listOf(0.1f, 0.25f, 0.45f, 0.65f, 1f).map { Triple(0.2f, 0f, it) } + listOf(0.6f, 1f).map { Triple(it, 0f, 1f) } + listOf(0.5f, 1f).map { Triple(1 - 0.75f * it, it, 1f) }
+        val image = ImageBitmap(frames.size * 200, 600)
+        val canvas = Canvas(image)
+        for ((row, theme) in listOf(ThemeId.FOREST, ThemeId.EMBER, ThemeId.PAPER).withIndex()) for ((i, f) in frames.withIndex()) {
+            canvas.save()
+            canvas.translate(i * 200f, row * 200f)
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(200f, 200f)) {
+                drawRect(colorsOf(theme).ground)
+                drawGate(f.first, colorsOf(theme), f.second, f.third)
+            }
+            canvas.restore()
+        }
+        File("build/screens/gate_frames.png").apply { parentFile!!.mkdirs() }.outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun `background rests on low battery`() {
+        fun charge(level: Int) = app.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, level).putExtra(BatteryManager.EXTRA_SCALE, 100))
+        charge(20)
+        assertEquals(false, wantsCalm(app))
+        charge(19)
+        assertEquals(true, wantsCalm(app))
+    }
+
+    @Test fun todayUsed() {
+        app.store.update { AppState(rules = listOf(rule)) }
+        shot("today_ready") { TodayScreen(AppState(rules = listOf(rule)), all, {}, {}) }
     }
 
     /** Inflates the real RemoteViews at the size of a home screen cell. */

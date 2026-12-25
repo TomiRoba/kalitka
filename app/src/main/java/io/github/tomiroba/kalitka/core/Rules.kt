@@ -46,8 +46,8 @@ fun Rule.windowEnd(at: ZonedDateTime): ZonedDateTime? {
     }
 }
 
-/** How far today's most used-up limit has closed the gate, from 0 to 1. */
-fun doorClosed(state: AppState, today: Map<String, Long>, weekday: Int): Float =
+/** How much of today's most used-up limit is gone, from 0 to 1. */
+fun limitSpent(state: AppState, today: Map<String, Long>, weekday: Int): Float =
     state.rules.filter { it.enabled && it.kind == RuleKind.LIMIT && weekday in it.days && it.minutes > 0 }
         .maxOfOrNull { r -> r.apps.sumOf { today[it] ?: 0L } / (r.minutes * MIN).toFloat() }?.coerceIn(0f, 1f) ?: 0f
 

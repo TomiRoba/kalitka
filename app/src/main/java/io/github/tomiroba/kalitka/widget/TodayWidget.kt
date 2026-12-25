@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.toArgb
 import io.github.tomiroba.kalitka.App
 import io.github.tomiroba.kalitka.R
 import io.github.tomiroba.kalitka.app
-import io.github.tomiroba.kalitka.core.doorClosed
+import io.github.tomiroba.kalitka.core.limitSpent
 import io.github.tomiroba.kalitka.data.Access
 import io.github.tomiroba.kalitka.ui.MainActivity
 import io.github.tomiroba.kalitka.ui.colorsOf
@@ -67,10 +67,10 @@ class TodayWidget : AppWidgetProvider() {
             val state = app.store.state.value
             val c = colorsOf(state.theme)
             val opened = usage?.let(app.apps::opened).orEmpty()
-            val closed = doorClosed(state, usage.orEmpty(), LocalDate.now().dayOfWeek.value)
+            val spent = limitSpent(state, usage.orEmpty(), LocalDate.now().dayOfWeek.value)
             return RemoteViews(app.packageName, layout).apply {
                 setInt(R.id.card, "setColorFilter", c.raised.toArgb())
-                setImageViewBitmap(R.id.gate, gateBitmap(closed, c, 192, 260))
+                setImageViewBitmap(R.id.gate, gateBitmap(spent, c, 240))
                 setTextViewText(R.id.total, if (usage == null) "–" else app.duration((opened.values.sum() / 60_000).toInt()))
                 setTextColor(R.id.total, c.cream.toArgb())
                 setTextViewText(R.id.caption, app.getString(if (usage == null) R.string.widget_no_access else if (layout == R.layout.widget_wide) R.string.widget_today else R.string.total_all))

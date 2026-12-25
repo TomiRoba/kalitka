@@ -158,7 +158,7 @@ private fun Appearance(state: AppState) {
                     .clickable(role = Role.RadioButton) { app.setTheme(t) }.semantics { selected = on }.padding(vertical = 16.dp),
                 Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally,
             ) {
-                GateArt(0.25f, Modifier.size(44.dp, 60.dp), c)
+                GateArt(0.3f, Modifier.size(60.dp), c)
                 Text(stringResource(themeNames.getValue(t)), style = Type.small, color = c.cream)
             }
         }

@@ -75,12 +75,12 @@ fun GateScreen(pkg: String, reason: Reason, onLeave: () -> Unit, onOpen: (Int) -
         }
     }
 
-    val closed by animateFloatAsState(if (granted != null) 0.1f else 1f, tween(700), label = "gate")
+    val open by animateFloatAsState(if (granted != null) 1f else 0f, tween(900), label = "gate")
     Backdrop()
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 24.dp), Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                GateArt(closed, Modifier.size(72.dp, 98.dp))
+                GateArt(1f - 0.75f * open, Modifier.size(100.dp), open = open, entrance = rememberEntrance(1100))
                 Column {
                     Text(
                         stringResource(when (reason) { Reason.LIMIT -> R.string.gate_limit; Reason.SCHEDULE -> R.string.gate_schedule; Reason.SESSION -> R.string.gate_session }),

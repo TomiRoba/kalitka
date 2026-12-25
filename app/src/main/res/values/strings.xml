@@ -139,5 +139,5 @@
     <string name="updates">Updates</string>
     <string name="widget_today">today</string>
     <string name="live">Living background</string>
-    <string name="live_text">Moves slowly in a loop. Rests in battery saver and when animations are off in Android.</string>
+    <string name="live_text" formatted="false">Moves slowly in a loop. Rests below 20% charge, in battery saver and when animations are off in Android.</string>
 </resources>

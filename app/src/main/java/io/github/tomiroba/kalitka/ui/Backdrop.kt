@@ -1,6 +1,10 @@
 package io.github.tomiroba.kalitka.ui
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
@@ -18,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tomiroba.kalitka.app
@@ -37,8 +42,16 @@ private const val FRAME_MS = 28L
 fun Backdrop(sky: Boolean = false) {
     val context = LocalContext.current
     val state by context.app.store.state.collectAsStateWithLifecycle()
-    var calm by remember { mutableStateOf(wantsCalm(context)) }
-    LifecycleResumeEffect(Unit) { calm = wantsCalm(context); onPauseOrDispose { } }
+    var calm by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        val power = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) { calm = wantsCalm(context) }
+        }
+        val changes = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED) }
+        ContextCompat.registerReceiver(context, power, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
+        calm = wantsCalm(context)
+        onPauseOrDispose { context.unregisterReceiver(power) }
+    }
     val moving = state.liveBackground && !calm
     var phase by remember { mutableFloatStateOf(0.3f) }
     LaunchedEffect(moving) {
@@ -52,9 +65,20 @@ fun Backdrop(sky: Boolean = false) {
     Canvas(Modifier.fillMaxSize()) { drawScene(state.theme, colors, phase, sky) }
 }
 
-private fun wantsCalm(context: Context) =
+/** Below this charge the background stands still. */
+private const val LOW_BATTERY = 20
+
+fun wantsCalm(context: Context) =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f ||
-        context.getSystemService(PowerManager::class.java).isPowerSaveMode
+        context.getSystemService(PowerManager::class.java).isPowerSaveMode || batteryLow(context)
+
+private fun batteryLow(context: Context): Boolean {
+    // Sticky: Android answers at once with the latest known charge.
+    val now = ContextCompat.registerReceiver(context, null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED) ?: return false
+    val level = now.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+    val full = now.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+    return level >= 0 && level * 100 < LOW_BATTERY * full
+}
 
 /**
  * One frame of the scene. [t] runs from 0 to 1 and everything makes a whole number of turns

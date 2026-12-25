@@ -139,5 +139,5 @@
     <string name="updates">Обновления</string>
     <string name="widget_today">сегодня</string>
     <string name="live">Живой фон</string>
-    <string name="live_text">Медленно движется по кругу. Замирает в режиме экономии заряда и если в Android отключены анимации.</string>
+    <string name="live_text" formatted="false">Медленно движется по кругу. Замирает, если заряд ниже 20%, включена экономия заряда или в Android отключены анимации.</string>
 </resources>
