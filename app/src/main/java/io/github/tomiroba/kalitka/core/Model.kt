@@ -51,6 +51,10 @@ enum class Strictness { SOFT, NORMAL, STRICT }
 @Serializable
 enum class ThemeId { FOREST, LAVENDER, SEA, EMBER, NIGHT, PAPER }
 
+/** The picture of the time left on the main screen. */
+@Serializable
+enum class HeroId { CANDLE, ECLIPSE, WATER }
+
 @Serializable
 data class AppState(
     val rules: List<Rule> = emptyList(),
@@ -63,4 +67,5 @@ data class AppState(
     val theme: ThemeId = ThemeId.FOREST,
     val iconFollowsTheme: Boolean = true,
     val liveBackground: Boolean = true,
+    val hero: HeroId = HeroId.CANDLE,
 )

@@ -138,6 +138,13 @@
     <string name="access_missing">Something is not allowed yet</string>
     <string name="updates">Updates</string>
     <string name="widget_today">today</string>
-    <string name="live">Living background</string>
-    <string name="live_text" formatted="false">Moves slowly in a loop. Rests below 20% charge, in battery saver and when animations are off in Android.</string>
+    <string name="live">Animations</string>
+    <string name="live_text" formatted="false">The background and the picture of the time left. Rests below 20% charge, in battery saver and when animations are off in Android.</string>
+    <string name="hero">Time left today</string>
+    <string name="h_candle">Candle</string>
+    <string name="h_eclipse">Eclipse</string>
+    <string name="h_water">Water</string>
+    <string name="left_minutes">min left</string>
+    <string name="left_hours">left</string>
+    <string name="left_unlimited">no limit</string>
 </resources>

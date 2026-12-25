@@ -1,6 +1,5 @@
 package io.github.tomiroba.kalitka.ui
 
-import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -9,18 +8,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleStartEffect
 
 /**
@@ -51,15 +44,9 @@ fun rememberEntrance(millis: Int): () -> Float {
     return { progress.value }
 }
 
-/** The same picture as a bitmap, for the widget. */
-fun gateBitmap(spent: Float, colors: Colors, side: Int): Bitmap {
-    val image = ImageBitmap(side, side)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, GraphicsCanvas(image), Size(side.toFloat(), side.toFloat())) { drawGate(spent, colors) }
-    return image.asAndroidBitmap()
-}
-
 /** Progress of a part that lives between [from] and [to] of the whole animation. */
 private fun part(t: Float, from: Float, to: Float) = ((t - from) / (to - from)).coerceIn(0f, 1f)
+internal fun easeInOut(t: Float) = t * t * (3 - 2 * t)
 private fun easeOut(t: Float) = 1 - (1 - t) * (1 - t) * (1 - t)
 
 /** Shoots a little past the end and settles, like a board pushed into the ground. */

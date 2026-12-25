@@ -138,6 +138,13 @@
     <string name="access_missing">Нужно что-то разрешить</string>
     <string name="updates">Обновления</string>
     <string name="widget_today">сегодня</string>
-    <string name="live">Живой фон</string>
-    <string name="live_text" formatted="false">Медленно движется по кругу. Замирает, если заряд ниже 20%, включена экономия заряда или в Android отключены анимации.</string>
+    <string name="live">Анимации</string>
+    <string name="live_text" formatted="false">Движутся фон и рисунок на главном экране. Замирают, если заряд ниже 20%, включена экономия заряда или в Android отключены анимации.</string>
+    <string name="hero">Сколько осталось</string>
+    <string name="h_candle">Свеча</string>
+    <string name="h_eclipse">Затмение</string>
+    <string name="h_water">Вода</string>
+    <string name="left_minutes">мин осталось</string>
+    <string name="left_hours">осталось</string>
+    <string name="left_unlimited">без лимита</string>
 </resources>

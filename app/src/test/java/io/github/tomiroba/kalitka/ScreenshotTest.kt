@@ -136,6 +136,31 @@ class ScreenshotTest {
         File("build/screens/gate_frames.png").apply { parentFile!!.mkdirs() }.outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** Each picture through the day, then checks that it moves and that its loop has no seam. */
+    @Test fun heroes() {
+        val levels = listOf(0f, 0.3f, 0.6f, 0.9f, 0.98f, 1f)
+        fun draw(hero: HeroId, theme: ThemeId, s: Float, t: Float): Bitmap {
+            val image = ImageBitmap(300, 300)
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(300f, 300f)) {
+                drawRect(colorsOf(theme).ground)
+                drawHero(hero, s, heroText(app, (75 * (1 - s)).toInt()), colorsOf(theme), t)
+            }
+            return image.asAndroidBitmap()
+        }
+        for (theme in listOf(ThemeId.FOREST, ThemeId.PAPER)) {
+            val sheet = Bitmap.createBitmap(levels.size * 300, 900, Bitmap.Config.ARGB_8888)
+            for (hero in HeroId.entries) for ((i, s) in levels.withIndex()) android.graphics.Canvas(sheet).drawBitmap(draw(hero, theme, s, 0.3f), i * 300f, hero.ordinal * 300f, null)
+            File("build/screens/heroes_${theme.name.lowercase()}.png").apply { parentFile!!.mkdirs() }.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        for (hero in HeroId.entries) for (s in listOf(0.4f, 1f)) {
+            val start = draw(hero, ThemeId.FOREST, s, 0f)
+            // With no water left there is nothing to move.
+            if (hero != HeroId.WATER || s < 1f) assertTrue("$hero moves", difference(start, draw(hero, ThemeId.FOREST, s, 0.013f)).first > 50)
+            val (pixels, most) = difference(start, draw(hero, ThemeId.FOREST, s, 1f))
+            assertTrue("$hero seam at $s: $pixels pixels, up to $most", most <= 12 && pixels < 50)
+        }
+    }
+
     @Test fun `background rests on low battery`() {
         fun charge(level: Int) = app.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, level).putExtra(BatteryManager.EXTRA_SCALE, 100))
         charge(20)
@@ -149,12 +174,16 @@ class ScreenshotTest {
         shot("today_ready") { TodayScreen(AppState(rules = listOf(rule)), all, {}, {}) }
     }
 
+    @Test fun todayWater() {
+        shot("today_water") { TodayScreen(AppState(rules = listOf(rule), hero = HeroId.WATER), all, {}, {}) }
+    }
+
     /** Inflates the real RemoteViews at the size of a home screen cell. */
     @Test fun widgets() {
         val usage = mapOf("com.instagram.android" to 74 * 60_000L, "com.zhiliaoapp.musically" to 41 * 60_000L, "com.google.android.youtube" to 27 * 60_000L)
         for (theme in ThemeId.entries) for ((name, layout, w) in listOf(Triple("small", R.layout.widget_small, 160), Triple("wide", R.layout.widget_wide, 330))) {
             app.setTheme(theme)
-            app.store.update { it.copy(rules = listOf(rule.copy(minutes = 200))) }
+            app.store.update { it.copy(rules = listOf(rule.copy(minutes = 200)), hero = HeroId.entries[theme.ordinal % 3]) }
             val view = TodayWidget.views(app, usage, layout).apply(app, FrameLayout(app))
             val (pw, ph) = w * 2 to 160 * 2
             view.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.EXACTLY))

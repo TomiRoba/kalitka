@@ -48,6 +48,14 @@ class RulesTest {
         assertEquals(Verdict.Allow(null), check(s, t + 55 * 60_000L))
     }
 
+    @Test fun `budget follows the tightest limit`() {
+        val s = AppState(rules = listOf(limit, limit.copy(id = "3", apps = setOf("c"), minutes = 100), night))
+        assertEquals(Budget(0f, null), budget(AppState(rules = listOf(night)), emptyMap(), 5))
+        assertEquals(Budget(0.5f, 15), budget(s, mapOf("a" to 10 * 60_000L, "b" to 5 * 60_000L, "c" to 20 * 60_000L), 5))
+        assertEquals(1, budget(s, mapOf("a" to 30 * 60_000L - 1), 5).left)
+        assertEquals(Budget(1f, 0), budget(s, mapOf("a" to 99 * 60_000L), 5))
+    }
+
     @Test fun usage() {
         val ev = listOf(
             UseEvent(100, UseType.PAUSED, "a", "1"),

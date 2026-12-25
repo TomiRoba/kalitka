@@ -46,10 +46,19 @@ fun Rule.windowEnd(at: ZonedDateTime): ZonedDateTime? {
     }
 }
 
-/** How much of today's most used-up limit is gone, from 0 to 1. */
-fun limitSpent(state: AppState, today: Map<String, Long>, weekday: Int): Float =
+/** [spent] goes from 0 to 1. [left] is in minutes, null when there is no limit today. */
+data class Budget(val spent: Float, val left: Int?)
+
+/** The state of today's most used-up limit. */
+fun budget(state: AppState, today: Map<String, Long>, weekday: Int): Budget =
     state.rules.filter { it.enabled && it.kind == RuleKind.LIMIT && weekday in it.days && it.minutes > 0 }
-        .maxOfOrNull { r -> r.apps.sumOf { today[it] ?: 0L } / (r.minutes * MIN).toFloat() }?.coerceIn(0f, 1f) ?: 0f
+        .map { r ->
+            val used = r.apps.sumOf { today[it] ?: 0L }
+            // Rounded up: "0 left" appears only when the gate is really closed.
+            val left = ((r.minutes * MIN - used).coerceAtLeast(0) + MIN - 1) / MIN
+            Budget((used / (r.minutes * MIN).toFloat()).coerceIn(0f, 1f), left.toInt())
+        }
+        .maxByOrNull { it.spent } ?: Budget(0f, null)
 
 /** [usedToday] returns the time spent today across the given apps, in ms. */
 fun evaluate(

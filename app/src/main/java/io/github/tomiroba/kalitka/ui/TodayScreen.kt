@@ -25,7 +25,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.tomiroba.kalitka.R
 import io.github.tomiroba.kalitka.app
 import io.github.tomiroba.kalitka.core.AppState
-import io.github.tomiroba.kalitka.core.limitSpent
+import io.github.tomiroba.kalitka.core.budget
 import io.github.tomiroba.kalitka.data.Access
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,9 +48,10 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
     val today = remember(week, guarded) { week?.last()?.second?.let(counted).orEmpty() }
     val day = LocalDate.now()
     val phone = remember(week) { week?.last()?.second?.let(app.apps::opened)?.values?.sum() ?: 0L }
-    // The sun shows the limit closest to running out.
-    val used = limitSpent(state, today, day.dayOfWeek.value)
-    val spent by animateFloatAsState(used, tween(800), label = "sun")
+    // The picture shows the limit closest to running out. On entering, the day so far plays out in a moment.
+    val budget = budget(state, today, day.dayOfWeek.value)
+    val spent = animateFloatAsState(budget.spent, tween(800), label = "spent")
+    val entrance = rememberEntrance(1800)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -62,7 +63,7 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
         }
         if (!access.ready) { Permissions(access, Modifier.padding(top = 8.dp)); Spacer(Modifier.height(16.dp)) }
         Spacer(Modifier.height(12.dp))
-        GateArt(spent, Modifier.size(208.dp), entrance = rememberEntrance(1700))
+        Hero(state.hero, { spent.value * easeInOut(entrance()) }, budget.left, Modifier.size(232.dp), rememberPhase())
         Spacer(Modifier.height(22.dp))
         Text(duration((today.values.sum() / 60_000).toInt()), style = Type.huge)
         Text(stringResource(if (guarded.isEmpty()) R.string.total_all else R.string.total_guarded), style = Type.small, color = Palette.muted, textAlign = TextAlign.Center)

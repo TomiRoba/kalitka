@@ -39,7 +39,7 @@ class App : Application() {
                 try { TodayWidget.refresh(this@App) } catch (e: Exception) { Log.w("Kalitka", "Widget not updated", e) }
             }
         }
-        scope.launch { store.state.map { it.theme to it.rules }.distinctUntilChanged().collect { refreshWidgets() } }
+        scope.launch { store.state.map { Triple(it.theme, it.hero, it.rules) }.distinctUntilChanged().collect { refreshWidgets() } }
     }
 
     fun setTheme(theme: ThemeId) {

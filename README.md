@@ -14,7 +14,7 @@ An Android app blocker with a gatekeeper. When the time for an app is up, the ga
 - **Gatekeeper**: asks why you need the app, then gives a short pass or refuses.
 - **Statistics**: today, the past week and the reasons you gave.
 - **Widget**: time on the phone today, kept up to date in the background.
-- **Six themes** with slowly moving backgrounds. The widget and the launcher icon follow the theme.
+- **Six themes** with slowly moving backgrounds, and a candle, an eclipse or water that shows the time left today. The widget and the launcher icon follow the theme.
 
 ## The gatekeeper is not AI
 

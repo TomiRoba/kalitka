@@ -40,6 +40,7 @@ import io.github.tomiroba.kalitka.R
 import io.github.tomiroba.kalitka.app
 import io.github.tomiroba.kalitka.core.AppState
 import io.github.tomiroba.kalitka.core.Gatekeeper
+import io.github.tomiroba.kalitka.core.HeroId
 import io.github.tomiroba.kalitka.core.Strictness
 import io.github.tomiroba.kalitka.core.ThemeId
 import io.github.tomiroba.kalitka.data.Access
@@ -143,6 +144,8 @@ private val themeNames = mapOf(
     ThemeId.EMBER to R.string.t_ember, ThemeId.NIGHT to R.string.t_night, ThemeId.PAPER to R.string.t_paper,
 )
 
+private val heroNames = mapOf(HeroId.CANDLE to R.string.h_candle, HeroId.ECLIPSE to R.string.h_eclipse, HeroId.WATER to R.string.h_water)
+
 @Composable
 private fun Appearance(state: AppState) {
     val context = LocalContext.current
@@ -160,6 +163,21 @@ private fun Appearance(state: AppState) {
             ) {
                 GateArt(0.3f, Modifier.size(60.dp), c)
                 Text(stringResource(themeNames.getValue(t)), style = Type.small, color = c.cream)
+            }
+        }
+    }
+    Text(stringResource(R.string.hero), Modifier.padding(top = 6.dp), style = Type.heading)
+    for (line in HeroId.entries.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (h in line) {
+            val on = h == state.hero
+            val shape = RoundedCornerShape(20.dp)
+            Column(
+                Modifier.weight(1f).clip(shape).background(Palette.raised).border(if (on) 2.dp else 1.dp, if (on) Palette.sage else Palette.line, shape)
+                    .clickable(role = Role.RadioButton) { app.store.update { it.copy(hero = h) } }.semantics { selected = on }.padding(vertical = 14.dp),
+                Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+            ) {
+                Hero(h, { 0.4f }, 36, Modifier.size(84.dp))
+                Text(stringResource(heroNames.getValue(h)), style = Type.small)
             }
         }
     }

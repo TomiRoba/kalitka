@@ -37,9 +37,9 @@ private const val LOOP_MS = 40_000L
 /** About 30 frames a second is plenty for something this slow, and it spares the battery. */
 private const val FRAME_MS = 28L
 
-/** The living background of the current theme. With [sky] it is the evening of the session screen. */
+/** Whether pictures may move now: allowed in settings, and neither the battery nor Android asks for rest. */
 @Composable
-fun Backdrop(sky: Boolean = false) {
+fun rememberMoving(): Boolean {
     val context = LocalContext.current
     val state by context.app.store.state.collectAsStateWithLifecycle()
     var calm by remember { mutableStateOf(true) }
@@ -52,17 +52,30 @@ fun Backdrop(sky: Boolean = false) {
         calm = wantsCalm(context)
         onPauseOrDispose { context.unregisterReceiver(power) }
     }
-    val moving = state.liveBackground && !calm
-    var phase by remember { mutableFloatStateOf(0.3f) }
+    return state.liveBackground && !calm
+}
+
+/** Goes from 0 to 1 over and over. Read it while drawing, and nothing recomposes from frame to frame. */
+@Composable
+fun rememberPhase(): () -> Float {
+    val moving = rememberMoving()
+    val phase = remember { mutableFloatStateOf(0.3f) }
     LaunchedEffect(moving) {
         while (moving) {
-            withInfiniteAnimationFrameMillis { phase = it % LOOP_MS / LOOP_MS.toFloat() }
+            withInfiniteAnimationFrameMillis { phase.floatValue = it % LOOP_MS / LOOP_MS.toFloat() }
             delay(FRAME_MS)
         }
     }
+    return { phase.floatValue }
+}
+
+/** The living background of the current theme. With [sky] it is the evening of the session screen. */
+@Composable
+fun Backdrop(sky: Boolean = false) {
+    val state by LocalContext.current.app.store.state.collectAsStateWithLifecycle()
+    val phase = rememberPhase()
     val colors = Palette.current
-    // The phase is read while drawing only, so nothing recomposes from frame to frame.
-    Canvas(Modifier.fillMaxSize()) { drawScene(state.theme, colors, phase, sky) }
+    Canvas(Modifier.fillMaxSize()) { drawScene(state.theme, colors, phase(), sky) }
 }
 
 /** Below this charge the background stands still. */
@@ -125,14 +138,14 @@ fun DrawScope.drawScene(theme: ThemeId, c: Colors, t: Float, sky: Boolean) {
 private const val TAU = (2 * PI).toFloat()
 
 /** A sine that makes [times] whole turns per loop. */
-private fun turn(times: Int, t: Float, shift: Float = 0f) = sin(TAU * (times * t + shift))
-private fun frac(x: Float) = x - floor(x)
+internal fun turn(times: Int, t: Float, shift: Float = 0f) = sin(TAU * (times * t + shift))
+internal fun frac(x: Float) = x - floor(x)
 
 /** A fixed pseudo-random number from 0 to 1, the same in every frame. */
-private fun dice(i: Int, salt: Int): Float = frac(sin(i * 127.1f + salt * 311.7f) * 4375.85f)
+internal fun dice(i: Int, salt: Int): Float = frac(sin(i * 127.1f + salt * 311.7f) * 4375.85f)
 
 /** Invisible at both ends of a path, so a jump back to the start cannot be seen. */
-private fun fade(p: Float) = sin(PI.toFloat() * p).coerceIn(0f, 1f)
+internal fun fade(p: Float) = sin(PI.toFloat() * p).coerceIn(0f, 1f)
 
 private fun DrawScope.wave(color: Color, level: Float, height: Float, crests: Int, speed: Int, t: Float, shift: Float) {
     val path = Path().apply {
