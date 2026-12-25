@@ -82,7 +82,7 @@ fun AppPicker(initial: Set<String>, onDone: (Set<String>) -> Unit) {
                 ) {
                     AppIcon(a.pkg, 40.dp)
                     Text(a.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Checkbox(a.pkg in picked, null, colors = CheckboxDefaults.colors(checkedColor = Palette.sage, checkmarkColor = Palette.ground, uncheckedColor = Palette.muted))
+                    Checkbox(a.pkg in picked, null, colors = CheckboxDefaults.colors(checkedColor = Palette.sage, checkmarkColor = Palette.ink, uncheckedColor = Palette.muted))
                 }
             }
         }

@@ -33,6 +33,12 @@ class Apps(private val context: Context) {
 
     fun launchable(pkg: String) = pm.getLaunchIntentForPackage(pkg) != null
 
+    /** Leaves only what the user opened by hand: no home screen, system windows or Kalitka itself. */
+    fun opened(usage: Map<String, Long>): Map<String, Long> {
+        val homes = homes()
+        return usage.filterKeys { it != context.packageName && it !in homes && launchable(it) }
+    }
+
     fun label(pkg: String): String = labels.getOrPut(pkg) {
         runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
     }

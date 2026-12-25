@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -24,14 +25,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.tomiroba.kalitka.R
 import io.github.tomiroba.kalitka.app
 import io.github.tomiroba.kalitka.core.AppState
-import io.github.tomiroba.kalitka.core.RuleKind
+import io.github.tomiroba.kalitka.core.doorClosed
 import io.github.tomiroba.kalitka.data.Access
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRule: () -> Unit) {
@@ -44,20 +44,18 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
         }
     }
     // With no rules yet, show everything the user opens by hand.
-    val counted = { usage: Map<String, Long> ->
-        usage.filterKeys { if (guarded.isEmpty()) app.apps.launchable(it) && it != app.packageName else it in guarded }
-    }
+    val counted = { usage: Map<String, Long> -> if (guarded.isEmpty()) app.apps.opened(usage) else usage.filterKeys { it in guarded } }
     val today = remember(week, guarded) { week?.last()?.second?.let(counted).orEmpty() }
     val day = LocalDate.now()
+    val phone = remember(week) { week?.last()?.second?.let(app.apps::opened)?.values?.sum() ?: 0L }
     // The door shows the limit closest to running out.
-    val closed = state.rules.filter { it.enabled && it.kind == RuleKind.LIMIT && day.dayOfWeek.value in it.days && it.minutes > 0 }
-        .maxOfOrNull { r -> r.apps.sumOf { today[it] ?: 0L } / (r.minutes * 60_000f) } ?: 0f
-    val door by animateFloatAsState(closed.coerceIn(0f, 1f), tween(800), label = "door")
+    val closed = doorClosed(state, today, day.dayOfWeek.value)
+    val door by animateFloatAsState(closed, tween(800), label = "door")
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                day.format(DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern), Locale.getDefault())).replaceFirstChar { it.titlecase() },
+                day.format(DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern), LocalConfiguration.current.locales[0])).replaceFirstChar { it.titlecase() },
                 Modifier.weight(1f), style = Type.small, color = Palette.muted,
             )
             IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), tint = Palette.muted) }
@@ -68,6 +66,7 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
         Spacer(Modifier.height(22.dp))
         Text(duration((today.values.sum() / 60_000).toInt()), style = Type.huge)
         Text(stringResource(if (guarded.isEmpty()) R.string.total_all else R.string.total_guarded), style = Type.small, color = Palette.muted, textAlign = TextAlign.Center)
+        if (guarded.isNotEmpty()) Text(stringResource(R.string.total_phone, duration((phone / 60_000).toInt())), Modifier.padding(top = 2.dp), style = Type.small, color = Palette.muted)
         Spacer(Modifier.height(28.dp))
 
         if (state.rules.isEmpty()) {

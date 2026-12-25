@@ -99,10 +99,10 @@ fun GateScreen(pkg: String, reason: Reason, onLeave: () -> Unit, onOpen: (Int) -
         }
         if (granted != null) {
             Column(Modifier.clip(RoundedCornerShape(24.dp)).background(Palette.gold).padding(20.dp)) {
-                Text(stringResource(R.string.pass_for, label), style = Type.small, color = Palette.ground)
-                Text(duration(granted.minutes), style = Type.title, color = Palette.ground)
+                Text(stringResource(R.string.pass_for, label), style = Type.small, color = Palette.skyInk)
+                Text(duration(granted.minutes), style = Type.title, color = Palette.skyInk)
                 Spacer(Modifier.height(14.dp))
-                MainButton(stringResource(R.string.pass_open), color = Palette.cream) { onOpen(granted.minutes) }
+                MainButton(stringResource(R.string.pass_open), color = Palette.skyText, ink = Palette.skyInk) { onOpen(granted.minutes) }
             }
         } else {
             if (!refused) {
@@ -141,7 +141,7 @@ private fun Bubble(text: String, mine: Boolean) = Box(Modifier.fillMaxWidth(), i
         Modifier.widthIn(max = 300.dp)
             .clip(if (mine) RoundedCornerShape(r, r, 5.dp, r) else RoundedCornerShape(r, r, r, 5.dp))
             .background(if (mine) Palette.sage else Palette.raised).padding(16.dp, 12.dp),
-        color = if (mine) Palette.ground else Palette.cream,
+        color = if (mine) Palette.ink else Palette.cream,
     )
 }
 

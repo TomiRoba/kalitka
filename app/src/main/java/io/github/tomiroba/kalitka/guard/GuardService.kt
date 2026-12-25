@@ -32,7 +32,7 @@ class GuardService : AccessibilityService() {
     private var homes = emptySet<String>()
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) watch?.cancel() else { refresh(); check(verify = true) }
+            if (intent.action == Intent.ACTION_SCREEN_OFF) watch?.cancel() else { refresh(); check(verify = true); app.refreshWidgets() }
         }
     }
 
@@ -42,6 +42,8 @@ class GuardService : AccessibilityService() {
         ContextCompat.registerReceiver(this, screen, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         // Rules, sessions and passes take effect at once, also for the app already in front.
         scope.launch { app.store.state.collect { check(verify = true) } }
+        // The timer stands still while the phone sleeps, so this costs nothing in a pocket.
+        scope.launch { while (true) { delay(5 * 60_000); app.refreshWidgets() } }
     }
 
     private fun refresh() {
@@ -54,6 +56,8 @@ class GuardService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         // Keyboards, the notification shade and system dialogs sit on top of an app without replacing it.
         if (pkg != front && (pkg in ignored || (pkg !in homes && !app.apps.launchable(pkg)))) return
+        // Widgets are seen on the home screen, so bring them up to date on the way there.
+        if (pkg in homes) app.refreshWidgets()
         front = pkg
         check(verify = false)
     }

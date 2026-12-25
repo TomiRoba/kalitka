@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-val appVersion = "0.1.0"
+val appVersion = "0.2.0"
 
 // The release key lives outside the repository. Without it the release build is simply unsigned.
 val signing = Properties().apply {

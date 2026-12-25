@@ -17,6 +17,8 @@ import io.github.tomiroba.kalitka.core.Pass
 import io.github.tomiroba.kalitka.core.Reason
 import io.github.tomiroba.kalitka.ui.GateScreen
 import io.github.tomiroba.kalitka.ui.KalitkaTheme
+import io.github.tomiroba.kalitka.ui.Palette
+import io.github.tomiroba.kalitka.ui.SystemBars
 
 /** Stands in front of a closed app until the user leaves or gets a pass. */
 class GateActivity : ComponentActivity() {
@@ -28,6 +30,7 @@ class GateActivity : ComponentActivity() {
         read(intent)
         setContent {
             KalitkaTheme {
+                SystemBars(darkIcons = Palette.current.light)
                 BackHandler { leave() }
                 key(target) { GateScreen(target.first, target.second, onLeave = ::leave, onOpen = ::open) }
             }

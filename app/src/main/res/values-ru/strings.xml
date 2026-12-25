@@ -115,4 +115,27 @@
     <string name="u_check">Проверить сейчас</string>
     <string name="source">Исходный код</string>
     <string name="source_text">Открыт, без рекламы и телеметрии</string>
+    <string name="total_phone">всего в телефоне %s</string>
+    <string name="appearance">Оформление</string>
+    <string name="appearance_text">Тема, иконка и виджет</string>
+    <string name="theme">Тема</string>
+    <string name="t_forest">Лес</string>
+    <string name="t_lavender">Лаванда</string>
+    <string name="t_sea">Море</string>
+    <string name="t_ember">Угли</string>
+    <string name="t_night">Ночь</string>
+    <string name="t_paper">Бумага</string>
+    <string name="icon_theme">Иконка в цвет темы</string>
+    <string name="icon_theme_text">Меняется, когда выходишь из приложения. Некоторые лаунчеры при этом переставляют иконку.</string>
+    <string name="widget_name">Время в телефоне</string>
+    <string name="widget_text">Сколько ты сегодня в телефоне, в цветах темы</string>
+    <string name="widget_add">Добавить на главный экран</string>
+    <string name="widget_manual">Зажми пустое место на главном экране и выбери «Виджеты».</string>
+    <string name="widget_no_access">открой и выдай доступ</string>
+    <string name="widget_sample">2 ч 10 мин</string>
+    <string name="gatekeeper_text">Строгость и длина пропусков</string>
+    <string name="access_ok">Всё разрешено</string>
+    <string name="access_missing">Нужно что-то разрешить</string>
+    <string name="updates">Обновления</string>
+    <string name="widget_today">сегодня</string>
 </resources>

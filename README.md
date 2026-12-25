@@ -13,6 +13,8 @@ An Android app blocker with a gatekeeper. When the time for an app is up, the ga
 - **Sessions**: a focus timer, regular or Pomodoro.
 - **Gatekeeper**: asks why you need the app, then gives a short pass or refuses.
 - **Statistics**: today, the past week and the reasons you gave.
+- **Widget**: time on the phone today, kept up to date in the background.
+- **Six themes**, which the widget and the launcher icon follow.
 
 ## The gatekeeper is not AI
 

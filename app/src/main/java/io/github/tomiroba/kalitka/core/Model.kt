@@ -49,6 +49,9 @@ data class LogEntry(
 enum class Strictness { SOFT, NORMAL, STRICT }
 
 @Serializable
+enum class ThemeId { FOREST, LAVENDER, SEA, EMBER, NIGHT, PAPER }
+
+@Serializable
 data class AppState(
     val rules: List<Rule> = emptyList(),
     val setup: SessionSetup = SessionSetup(),
@@ -57,4 +60,6 @@ data class AppState(
     val log: List<LogEntry> = emptyList(),
     val strictness: Strictness = Strictness.NORMAL,
     val autoUpdate: Boolean = true,
+    val theme: ThemeId = ThemeId.FOREST,
+    val iconFollowsTheme: Boolean = true,
 )

@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tomiroba.kalitka.R
 import io.github.tomiroba.kalitka.app
 import io.github.tomiroba.kalitka.core.Rule
+import io.github.tomiroba.kalitka.core.ThemeId
 import io.github.tomiroba.kalitka.data.Access
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +36,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); visible = true }
-    override fun onStop() { visible = false; super.onStop() }
+    override fun onStop() {
+        visible = false
+        // Swapping the launcher icon is safest once the app is out of sight.
+        app.store.state.value.let { IconSync.apply(this, if (it.iconFollowsTheme) it.theme else ThemeId.FOREST) }
+        super.onStop()
+    }
 
     companion object { @Volatile var visible = false; private set }
 }
@@ -59,7 +65,8 @@ private fun Root() {
     var pickingFor by remember { mutableStateOf<Pair<Set<String>, (Set<String>) -> Unit>?>(null) }
 
     val dusk = tab == Tab.SESSION && !settings && editing == null && pickingFor == null
-    Box(Modifier.fillMaxSize().background(Palette.ground).then(if (dusk) Modifier.background(duskSky) else Modifier)) {
+    SystemBars(darkIcons = Palette.current.light && !dusk)
+    Box(Modifier.fillMaxSize().background(Palette.ground).then(if (dusk) Modifier.background(Palette.sky) else Modifier)) {
         val full = Modifier.fillMaxSize().safeDrawingPadding()
         val picking = pickingFor
         val rule = editing
@@ -82,7 +89,7 @@ private fun Root() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 for (t in Tab.entries) {
                     val on = t == tab
-                    val color = if (dusk) (if (on) Palette.ground else Palette.ground.copy(alpha = 0.65f)) else if (on) Palette.cream else Palette.muted
+                    val color = if (dusk) (if (on) Palette.skyInk else Palette.skyInk.copy(alpha = 0.65f)) else if (on) Palette.cream else Palette.muted
                     Column(
                         Modifier.weight(1f).heightIn(min = 54.dp)
                             .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { tab = t }.padding(vertical = 6.dp),

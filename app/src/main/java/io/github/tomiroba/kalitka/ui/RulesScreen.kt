@@ -53,7 +53,7 @@ private fun ruleTitle(r: Rule): String {
 
 @Composable
 fun switchColors() = SwitchDefaults.colors(
-    checkedTrackColor = Palette.sage, checkedThumbColor = Palette.ground,
+    checkedTrackColor = Palette.sage, checkedThumbColor = Palette.ink,
     uncheckedTrackColor = Palette.ground, uncheckedThumbColor = Palette.muted, uncheckedBorderColor = Palette.muted,
 )
 

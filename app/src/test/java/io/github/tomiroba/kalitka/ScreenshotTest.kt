@@ -1,6 +1,10 @@
 package io.github.tomiroba.kalitka
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +22,8 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.tomiroba.kalitka.core.*
 import io.github.tomiroba.kalitka.data.Access
 import io.github.tomiroba.kalitka.ui.*
+import io.github.tomiroba.kalitka.widget.TodayWidget
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule as TestRule
 import org.junit.Test
@@ -45,7 +51,7 @@ class ScreenshotTest {
     }
 
     private fun shot(name: String, dusk: Boolean = false, content: @Composable () -> Unit) {
-        compose.setContent { KalitkaTheme { Box(Modifier.fillMaxSize().background(Palette.ground).then(if (dusk) Modifier.background(duskSky) else Modifier)) { content() } } }
+        compose.setContent { KalitkaTheme { Box(Modifier.fillMaxSize().background(Palette.ground).then(if (dusk) Modifier.background(Palette.sky) else Modifier)) { content() } } }
         save(name)
     }
 
@@ -60,6 +66,44 @@ class ScreenshotTest {
     @Test fun editor() = shot("editor") { RuleEditor(rule, false, { _, _ -> }, {}) }
     @Test fun setup() = shot("setup", true) { SessionScreen(AppState(setup = SessionSetup(rule.apps)), all) { _, _ -> } }
     @Test fun settings() = shot("settings") { SettingsScreen(AppState(), all) {} }
+    @Test fun appearance() = shot("appearance") { SettingsScreen(AppState(), all, SettingsPage.APPEARANCE) {} }
+
+    private fun themed(theme: ThemeId) {
+        app.setTheme(theme)
+        shot("theme_${theme.name.lowercase()}") { SettingsScreen(AppState(theme = theme), all, SettingsPage.APPEARANCE) {} }
+    }
+
+    @Test fun lavender() = themed(ThemeId.LAVENDER)
+    @Test fun ember() = themed(ThemeId.EMBER)
+    @Test fun paper() = themed(ThemeId.PAPER)
+    @Test fun paperRules() { app.setTheme(ThemeId.PAPER); shot("paper_rules") { RulesScreen(AppState(rules = listOf(rule, night)), {}) } }
+    @Test fun paperGate() { app.setTheme(ThemeId.PAPER); gate("paper_gate", "Посмотреть адрес на вечер") }
+    @Test fun paperSession() { app.setTheme(ThemeId.PAPER); shot("paper_setup", true) { SessionScreen(AppState(setup = SessionSetup(rule.apps)), all) { _, _ -> } } }
+
+    /** Inflates the real RemoteViews at the size of a home screen cell. */
+    @Test fun widgets() {
+        val usage = mapOf("com.instagram.android" to 74 * 60_000L, "com.zhiliaoapp.musically" to 41 * 60_000L, "com.google.android.youtube" to 27 * 60_000L)
+        for (theme in ThemeId.entries) for ((name, layout, w) in listOf(Triple("small", R.layout.widget_small, 160), Triple("wide", R.layout.widget_wide, 330))) {
+            app.setTheme(theme)
+            app.store.update { it.copy(rules = listOf(rule.copy(minutes = 200))) }
+            val view = TodayWidget.views(app, usage, layout).apply(app, FrameLayout(app))
+            val (pw, ph) = w * 2 to 160 * 2
+            view.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ph, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, pw, ph)
+            val bitmap = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(bitmap))
+            File("build/screens/widget_${name}_${theme.ordinal}.png").apply { parentFile!!.mkdirs() }.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            assertEquals("2 ч 22 мин", view.findViewById<TextView>(R.id.total).text.toString())
+        }
+    }
+
+    @Test fun `exactly one launcher icon`() {
+        for (theme in listOf(ThemeId.SEA, ThemeId.PAPER, ThemeId.FOREST)) {
+            IconSync.apply(app, theme)
+            val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName)
+            assertEquals(listOf(IconSync.component(app, theme).className), app.packageManager.queryIntentActivities(main, 0).map { it.activityInfo.name })
+        }
+    }
 
     @Test fun session() {
         compose.mainClock.autoAdvance = false
