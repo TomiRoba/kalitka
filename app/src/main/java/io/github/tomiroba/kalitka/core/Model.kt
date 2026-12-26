@@ -45,6 +45,10 @@ data class LogEntry(
     val granted: Int,
 )
 
+/** The [rules] that were in force up to the end of [until], an epoch day. */
+@Serializable
+data class PastRules(val until: Long, val rules: List<Rule>)
+
 @Serializable
 enum class Strictness { SOFT, NORMAL, STRICT }
 
@@ -58,6 +62,7 @@ enum class HeroId { CANDLE, ECLIPSE, WATER }
 @Serializable
 data class AppState(
     val rules: List<Rule> = emptyList(),
+    val pastRules: List<PastRules> = emptyList(),
     val setup: SessionSetup = SessionSetup(),
     val session: Session? = null,
     val passes: List<Pass> = emptyList(),

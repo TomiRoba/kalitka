@@ -46,7 +46,7 @@ fun RulesScreen(state: AppState, onEdit: (Rule) -> Unit) {
 }
 
 @Composable
-private fun ruleTitle(r: Rule): String {
+fun ruleTitle(r: Rule): String {
     val apps = LocalContext.current.app.apps
     return r.name.ifBlank { r.apps.take(2).joinToString(", ") { apps.label(it) } + if (r.apps.size > 2) "…" else "" }
 }

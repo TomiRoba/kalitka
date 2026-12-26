@@ -4,10 +4,12 @@ import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
 import io.github.tomiroba.kalitka.core.AppState
+import io.github.tomiroba.kalitka.core.rememberRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.Executors
 
 /** The whole app state in one small JSON file in private storage. */
@@ -21,7 +23,7 @@ class Store(context: Context) {
 
     @Synchronized
     fun update(change: (AppState) -> AppState) {
-        val next = change(flow.value)
+        val next = rememberRules(flow.value, change(flow.value), LocalDate.now().toEpochDay())
         if (next == flow.value) return
         flow.value = next
         writer.execute { save(next) }

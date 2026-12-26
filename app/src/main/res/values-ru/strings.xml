@@ -147,4 +147,11 @@
     <string name="left_minutes">мин осталось</string>
     <string name="left_hours">осталось</string>
     <string name="left_unlimited">без лимита</string>
+    <string name="day_guarded">в приложениях с лимитом</string>
+    <string name="day_phone">всего в телефоне</string>
+    <string name="day_no_limits">Лимитов в этот день не было</string>
+    <string name="limit_left">осталось %s</string>
+    <string name="limit_done">лимит исчерпан</string>
+    <string name="limit_over">сверх лимита %s</string>
+    <string name="limit_of">%1$s из %2$s</string>
 </resources>

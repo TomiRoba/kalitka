@@ -2,17 +2,13 @@ package io.github.tomiroba.kalitka.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRule: () -> Unit) {
@@ -56,7 +51,7 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                day.format(DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern), LocalConfiguration.current.locales[0])).replaceFirstChar { it.titlecase() },
+                fullDate(day),
                 Modifier.weight(1f), style = Type.small, color = Palette.muted,
             )
             IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), tint = Palette.muted) }
@@ -79,40 +74,10 @@ fun TodayScreen(state: AppState, access: Access, onSettings: () -> Unit, onAddRu
             Spacer(Modifier.height(14.dp))
         }
 
-        val top = today.entries.filter { it.value >= 60_000 }.sortedByDescending { it.value }.take(6)
-        if (top.isNotEmpty()) {
-            val max = top.first().value.toFloat()
-            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-                for ((pkg, ms) in top) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(pkg)
-                    Column(Modifier.weight(1f)) {
-                        Row { Text(app.apps.label(pkg), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis); Text(duration((ms / 60_000).toInt()), color = Palette.muted) }
-                        Spacer(Modifier.height(5.dp))
-                        Box(Modifier.fillMaxWidth(ms / max).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Palette.sage))
-                    }
-                }
-            }
-            Spacer(Modifier.height(28.dp))
-        }
+        if (today.any { it.value >= 60_000 }) { AppBars(today); Spacer(Modifier.height(28.dp)) }
 
         week?.let { days ->
-            val sums = days.map { it.first to counted(it.second).values.sum() }
-            val max = sums.maxOf { it.second }.coerceAtLeast(1)
-            if (sums.count { it.second > 0 } > 1) Panel {
-                Text(stringResource(R.string.week), style = Type.heading)
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
-                    for ((date, ms) in sums) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(90.dp).fillMaxWidth(), Alignment.BottomCenter) {
-                            Box(
-                                Modifier.fillMaxWidth().fillMaxHeight((ms / max.toFloat()).coerceAtLeast(0.03f))
-                                    .clip(RoundedCornerShape(6.dp)).background(if (date == day) Palette.gold else Palette.moss),
-                            )
-                        }
-                        Text(dayName(date.dayOfWeek.value), Modifier.padding(top = 6.dp), style = Type.small, color = Palette.muted)
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
+            if (days.count { counted(it.second).isNotEmpty() } > 1) { WeekPanel(state, days, counted); Spacer(Modifier.height(14.dp)) }
         }
 
         val log = remember(state.log) { state.log.takeLast(8).reversed() }

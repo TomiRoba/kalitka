@@ -46,19 +46,40 @@ fun Rule.windowEnd(at: ZonedDateTime): ZonedDateTime? {
     }
 }
 
+/** How a daily limit was used, with [used] in ms. */
+data class LimitUse(val rule: Rule, val used: Long) {
+    private val whole get() = rule.minutes * MIN
+
+    /** From 0 to 1. */
+    val spent get() = (used / whole.toFloat()).coerceIn(0f, 1f)
+
+    /** Minutes, rounded up: 0 appears only when the gate is really closed. */
+    val left get() = (((whole - used).coerceAtLeast(0) + MIN - 1) / MIN).toInt()
+
+    /** Full minutes beyond the limit, spent on passes. */
+    val over get() = ((used - whole).coerceAtLeast(0) / MIN).toInt()
+}
+
+/** The limits of a day and the time used from them. */
+fun limits(rules: List<Rule>, usage: Map<String, Long>, weekday: Int): List<LimitUse> =
+    rules.filter { it.enabled && it.kind == RuleKind.LIMIT && weekday in it.days && it.minutes > 0 }
+        .map { r -> LimitUse(r, r.apps.sumOf { usage[it] ?: 0L }) }
+
 /** [spent] goes from 0 to 1. [left] is in minutes, null when there is no limit today. */
 data class Budget(val spent: Float, val left: Int?)
 
 /** The state of today's most used-up limit. */
 fun budget(state: AppState, today: Map<String, Long>, weekday: Int): Budget =
-    state.rules.filter { it.enabled && it.kind == RuleKind.LIMIT && weekday in it.days && it.minutes > 0 }
-        .map { r ->
-            val used = r.apps.sumOf { today[it] ?: 0L }
-            // Rounded up: "0 left" appears only when the gate is really closed.
-            val left = ((r.minutes * MIN - used).coerceAtLeast(0) + MIN - 1) / MIN
-            Budget((used / (r.minutes * MIN).toFloat()).coerceIn(0f, 1f), left.toInt())
-        }
-        .maxByOrNull { it.spent } ?: Budget(0f, null)
+    limits(state.rules, today, weekday).maxByOrNull { it.spent }?.let { Budget(it.spent, it.left) } ?: Budget(0f, null)
+
+/** The rules as they stood at the end of [day], so that changing a limit does not rewrite the week. */
+fun AppState.rulesOn(day: Long): List<Rule> = pastRules.filter { it.until >= day }.minByOrNull { it.until }?.rules ?: rules
+
+/** Keeps the rules of the days before [today] when [next] changes them. A week is all the main screen shows. */
+fun rememberRules(before: AppState, next: AppState, today: Long): AppState {
+    if (next.rules == before.rules || before.pastRules.any { it.until == today - 1 }) return next
+    return next.copy(pastRules = before.pastRules.filter { it.until >= today - 7 } + PastRules(today - 1, before.rules))
+}
 
 /** [usedToday] returns the time spent today across the given apps, in ms. */
 fun evaluate(

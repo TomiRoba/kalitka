@@ -147,4 +147,11 @@
     <string name="left_minutes">min left</string>
     <string name="left_hours">left</string>
     <string name="left_unlimited">no limit</string>
+    <string name="day_guarded">in limited apps</string>
+    <string name="day_phone">on the phone in total</string>
+    <string name="day_no_limits">No limits that day</string>
+    <string name="limit_left">%s left</string>
+    <string name="limit_done">used up</string>
+    <string name="limit_over">%s over</string>
+    <string name="limit_of">%1$s of %2$s</string>
 </resources>

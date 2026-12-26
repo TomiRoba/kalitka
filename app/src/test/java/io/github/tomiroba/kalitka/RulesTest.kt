@@ -56,6 +56,24 @@ class RulesTest {
         assertEquals(Budget(1f, 0), budget(s, mapOf("a" to 99 * 60_000L), 5))
     }
 
+    @Test fun `a limit says what is left and what went over`() {
+        fun use(ms: Long) = limits(listOf(limit, night), mapOf("a" to ms, "c" to 1), 5).single()
+        assertEquals(listOf(20, 0), use(10 * 60_000L).run { listOf(left, over) })
+        assertEquals(listOf(0, 0), use(30 * 60_000L).run { listOf(left, over) })
+        assertEquals(listOf(0, 12), use(42 * 60_000L).run { listOf(left, over) })
+        assertTrue(limits(listOf(limit.copy(days = setOf(1)), limit.copy(enabled = false)), emptyMap(), 5).isEmpty())
+    }
+
+    @Test fun `past days keep their rules`() {
+        fun AppState.change(day: Long, minutes: Int) = rememberRules(this, copy(rules = listOf(limit.copy(minutes = minutes))), day)
+        fun AppState.minutesOn(day: Long) = rulesOn(day).firstOrNull()?.minutes
+        // Two changes on day 100, one on day 103.
+        val s = AppState().change(100, 30).change(100, 45).change(103, 60)
+        assertEquals(listOf(null, 45, 45, 60, 60), listOf(99L, 100, 102, 103, 104).map { s.minutesOn(it) })
+        assertEquals(s, rememberRules(s, s, 110))
+        assertEquals(listOf(119L), s.change(120, 5).pastRules.map { it.until })
+    }
+
     @Test fun usage() {
         val ev = listOf(
             UseEvent(100, UseType.PAUSED, "a", "1"),
